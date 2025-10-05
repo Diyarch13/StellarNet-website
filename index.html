@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oceanic Data | Realistic 3D Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/TextureLoader.js"></script>
+    <style>
+        :root {
+            --deep-blue: #0a1a2d;
+            --ocean-blue: #1a3a5f;
+            --accent-gold: #d4af37;
+            --accent-silver: #c0c0c0;
+            --light-blue: #4a90e2;
+            --emerald: #2ecc71;
+            --coral: #ff6b6b;
+            --text-light: #e8f1f5;
+            --text-dark: #0a1a2d;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Lato', sans-serif;
+            background: linear-gradient(135deg, var(--deep-blue) 0%, var(--ocean-blue) 100%);
+            color: var(--text-light);
+            line-height: 1.6;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(26, 58, 95, 0.7) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(212, 175, 55, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(74, 144, 226, 0.4) 0%, transparent 50%);
+            z-index: -1;
+        }
+        
+        .particles-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        header {
+            background: rgba(10, 26, 45, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+        }
+        
+        .logo {
+            font-family: 'Cinzel', serif;
+            font-size: 32px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: var(--accent-gold);
+        }
+        
+        .logo span {
+            color: var(--light-blue);
+        }
+        
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+        
+        .nav-links a {
+            color: var(--text-light);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            padding: 8px 16px;
+            border-radius: 4px;
+            position: relative;
+        }
+        
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background: var(--accent-gold);
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+        }
+        
+        .nav-links a:hover::after {
+            width: 80%;
+        }
+        
+        .nav-links a.active {
+            color: var(--accent-gold);
+        }
+        
+        .nav-links a.active::after {
+            width: 80%;
+        }
+        
+        .hero {
+            padding: 120px 0 80px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(26, 58, 95, 0.5) 0%, rgba(10, 26, 45, 0) 70%);
+            z-index: -1;
+        }
+        
+        .hero h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 64px;
+            margin-bottom: 20px;
+            background: linear-gradient(to right, var(--accent-gold), var(--light-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .hero p {
+            font-size: 22px;
+            max-width: 800px;
+            margin: 0 auto 40px;
+            color: var(--text-light);
+        }
+        
+        .btn {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--accent-gold) 0%, #b8941f 100%);
+            color: var(--text-dark);
+            padding: 15px 35px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            box-shadow: 0 5px 15px rgba(212, 175, 55, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: all 0.6s ease;
+        }
+        
+        .btn:hover::before {
+            left: 100%;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.4);
+        }
+        
+        .section {
+            padding: 100px 0;
+            position: relative;
+        }
+        
+        .section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at top, rgba(26, 58, 95, 0.3) 0%, transparent 70%);
+            z-index: -1;
+        }
+        
+        .section-title {
+            font-family: 'Cinzel', serif;
+            font-size: 42px;
+            text-align: center;
+            margin-bottom: 60px;
+            position: relative;
+            color: var(--accent-gold);
+        }
+        
+        .section-title:after {
+            content: '';
+            display: block;
+            width: 100px;
+            height: 3px;
+            background: linear-gradient(to right, transparent, var(--accent-gold), transparent);
+            margin: 20px auto;
+            border-radius: 2px;
+        }
+        
+        .ocean-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 50px;
+            flex-wrap: wrap;
+        }
+        
+        .ocean-tab {
+            padding: 15px 30px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            backdrop-filter: blur(5px);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .ocean-tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.1) 0%, transparent 100%);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        .ocean-tab:hover::before {
+            opacity: 1;
+        }
+        
+        .ocean-tab:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .ocean-tab.active {
+            background: rgba(212, 175, 55, 0.15);
+            border-color: var(--accent-gold);
+            color: var(--accent-gold);
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .ocean-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 40px;
+            margin-bottom: 40px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .ocean-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(26, 58, 95, 0.2) 0%, rgba(10, 26, 45, 0.1) 100%);
+            z-index: -1;
+        }
+        
+        .ocean-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+        
+        .ocean-card h3 {
+            font-family: 'Cinzel', serif;
+            font-size: 28px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: var(--accent-gold);
+        }
+        
+        .chart-container {
+            height: 400px;
+            margin: 40px 0;
+            position: relative;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid rgba(212, 175, 55, 0.1);
+        }
+        
+        .globe-container {
+            width: 100%;
+            height: 600px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 40px 0;
+            position: relative;
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(10, 26, 45, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 10;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            backdrop-filter: blur(5px);
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            margin-right: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .mission-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 40px;
+        }
+        
+        .mission-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .mission-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(26, 58, 95, 0.2) 0%, rgba(10, 26, 45, 0.1) 100%);
+            z-index: -1;
+        }
+        
+        .mission-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+        
+        .mission-card h3 {
+            font-family: 'Cinzel', serif;
+            font-size: 24px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: var(--accent-gold);
+        }
+        
+        .mission-card p {
+            margin-bottom: 20px;
+        }
+        
+        .mission-link {
+            color: var(--accent-gold);
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .mission-link:hover {
+            gap: 12px;
+        }
+        
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 30px;
+            margin: 40px 0;
+        }
+        
+        .data-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .data-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(26, 58, 95, 0.2) 0%, rgba(10, 26, 45, 0.1) 100%);
+            z-index: -1;
+        }
+        
+        .data-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+        
+        .data-card h4 {
+            font-family: 'Cinzel', serif;
+            margin-bottom: 15px;
+            color: var(--accent-gold);
+        }
+        
+        .data-value {
+            font-size: 42px;
+            font-weight: 700;
+            margin: 20px 0;
+            background: linear-gradient(to right, var(--accent-gold), var(--light-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        footer {
+            background: rgba(10, 26, 45, 0.9);
+            padding: 60px 0 30px;
+            text-align: center;
+            border-top: 1px solid rgba(212, 175, 55, 0.3);
+        }
+        
+        .contact-info {
+            margin: 30px 0;
+        }
+        
+        .contact-info a {
+            color: var(--accent-gold);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .floating {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @media (max-width: 1024px) {
+            .hero h1 {
+                font-size: 48px;
+            }
+            
+            .mission-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .nav-links {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .hero h1 {
+                font-size: 36px;
+            }
+            
+            .ocean-tabs {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .ocean-tab {
+                width: 100%;
+                text-align: center;
+            }
+            
+            .data-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="particles-container" id="particles"></div>
+    
+    <header>
+        <div class="container">
+            <nav>
+                <div class="logo">
+                    <span>🌊</span> Oceanic Data
+                </div>
+                <div class="nav-links">
+                    <a href="#home" class="active">Home</a>
+                    <a href="#oceans">Oceans</a>
+                    <a href="#missions">Missions</a>
+                    <a href="#data">Data</a>
+                    <a href="#summary">Summary</a>
+                    <a href="#contact">Contact</a>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <section id="home" class="hero">
+        <div class="container">
+            <h1 class="floating">Realistic Ocean Data Dashboard</h1>
+            <p>Immerse yourself in the depths of oceanic knowledge with our realistic 3D data visualization platform.</p>
+            <a href="#oceans" class="btn">Explore the Depths</a>
+        </div>
+    </section>
+
+    <section id="oceans" class="section">
+        <div class="container">
+            <h2 class="section-title">Ocean Basins Analysis</h2>
+            
+            <div class="ocean-tabs">
+                <div class="ocean-tab active" data-tab="pacific">Pacific Ocean</div>
+                <div class="ocean-tab" data-tab="atlantic">Atlantic Ocean</div>
+                <div class="ocean-tab" data-tab="indian">Indian Ocean</div>
+                <div class="ocean-tab" data-tab="southern">Southern Ocean</div>
+                <div class="ocean-tab" data-tab="arctic">Arctic Ocean</div>
+            </div>
+            
+            <div class="globe-container" id="globe"></div>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #2ecc71;"></div>
+                    <span>Flora (Existing)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #58d68d;"></div>
+                    <span>Flora (Endangered)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff6b6b;"></div>
+                    <span>Fauna (Existing)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff9f9f;"></div>
+                    <span>Fauna (Endangered)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4a90e2;"></div>
+                    <span>Currents (Strong)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #89c2f0;"></div>
+                    <span>Currents (Weak)</span>
+                </div>
+            </div>
+            
+            <div id="pacific" class="tab-content active">
+                <div class="ocean-card">
+                    <h3>🌏 Pacific Ocean</h3>
+                    <p>The Pacific is the oldest and largest ocean basin, a remnant of the ancient superocean Panthalassa. It's shrinking by about an inch per year due to plate tectonics.</p>
+                    
+                    <div class="chart-container">
+                        <canvas id="pacificChart"></canvas>
+                    </div>
+                    
+                    <div class="data-grid">
+                        <div class="data-card">
+                            <h4>Sea Level Rise</h4>
+                            <div class="data-value">3.4 mm/yr</div>
+                            <p>NASA Jason-series data</p>
+                        </div>
+                        <div class="data-card">
+                            <h4>Temperature Increase</h4>
+                            <div class="data-value">+1.2°C</div>
+                            <p>Since 1900</p>
+                        </div>
+                        <div class="data-card">
+                            <h4>Coral Bleaching</h4>
+                            <div class="data-value">75%</div>
+                            <p>Great Barrier Reef affected</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="atlantic" class="tab-content">
+                <div class="ocean-card">
+                    <h3>🌊 Atlantic Ocean</h3>
+                    <p>The Atlantic is a relatively young ocean that began forming about 150 million years ago. It's widening by about 1-1.5 inches per year along the Mid-Atlantic Ridge.</p>
+                    
+                    <div class="chart-container">
+                        <canvas id="atlanticChart"></canvas>
+                    </div>
+                    
+                    <div class="data-grid">
+                        <div class="data-card">
+                            <h4>Salinity Changes</h4>
+                            <div class="data-value">+5%</div>
+                            <p>Subtropical regions</p>
+                        </div>
+                        <div class="data-card">
+                            <h4>AMOC Weakening</h4>
+                            <div class="data-value">15%</div>
+                            <p>Since 1950</p>
+                        </div>
+                        <div class="data-card">
+                            <h4>Sea Level Rise</h4>
+                            <div class="data-value">3.2 mm/yr</div>
+                            <p>Eastern US coast</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="indian" class="tab-content">
+                <div class="ocean-card">
+                    <h3>🌊 Indian Ocean</h3>
+                    <p>The Indian Ocean is the warmest ocean and plays a crucial role in the Asian monsoon system. It's experiencing rapid warming and changing rainfall patterns.</p>
+                    
+                    <div class="chart-container">
+                        <canvas id="indianChart"></canvas>
+                    </div>
+                    
+                    <div class="data-grid">
+                        <div class="data-card">
+                            <h4>Sea Level Rise</h4>
+                            <div class="data-value">3.6 mm/yr</div>
+                            <p>Northern Indian Ocean</p>
+                        </div>
+                        <div class="data-card">
+                            <h4>Monsoon Changes</h4>
+                            <div class="data-value">+12%</div>
+                            <p>Rainfall intensity</p>
+                        </div>
+                        <div class="data-card">
+                            <h4>Coral Loss</h4>
+                            <div class="data-value">60%</div>
+                            <p>Since 1998</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="southern" class="tab-content">
+                <div class="ocean-card">
+                    <h3>🌊 Southern Ocean</h3>
+                    <p>The Southern Ocean is a critical component of Earth's climate system, absorbing about 40% of anthropogenic carbon dioxide and connecting all major ocean basins.</p>
+                    
+                    <div class="chart-container">
+                        <canvas id="southernChart"></canvas>
+                    </div>
+                    
+                    <div class="data-grid">
+                        <div class="data-card">
+                            <h4>Carbon Uptake</h4>
+                            <div class="data-value">40%</div>
+                            <p>Of global CO2 absorption</p>
+                        </div>
+                        <div class="data-card">
+                            <h4>Sea Ice Loss</h4>
+                            <div class="data-value">-12%</div>
+                            <p>Per decade since 1979</p>
+                        </div>
+                        <div class="data-card">
+                            <h4>Temperature Rise</h4>
+                            <div class="data-value">+0.8°C</div>
+                            <p>Since 1950</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="arctic" class="tab-content">
+                <div class="ocean-card">
+                    <h3>🌊 Arctic Ocean</h3>
+                    <p>The Arctic is warming at more than twice the global average rate, leading to dramatic sea ice loss and ecosystem changes with global implications.</p>
+                    
+                    <div class="chart-container">
+                        <canvas id="arcticChart"></canvas>
+                    </div>
+                    
+                    <div class="data-grid">
+                        <div class="data-card">
+                            <h4>Sea Ice Loss</h4>
+                            <div class="data-value">-13%</div>
+                            <p>Per decade since 1979</p>
+                        </div>
+                        <div class="data-card">
+                            <h4>Temperature Rise</h4>
+                            <div class="data-value">+3.0°C</div>
+                            <p>Since 1970</p>
+                        </div>
+                        <div class="data-card">
+                            <h4>Permafrost Thaw</h4>
+                            <div class="data-value">+15%</div>
+                            <p>Coastal erosion rate</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="missions" class="section">
+        <div class="container">
+            <h2 class="section-title">NASA & ISRO Missions</h2>
+            
+            <div class="mission-grid">
+                <div class="mission-card">
+                    <h3>🛰 PACE Mission</h3>
+                    <p><strong>Plankton, Aerosol, Cloud, ocean Ecosystem</strong></p>
+                    <p>Launched in February 2024, PACE is NASA's most advanced ocean color satellite, capable of identifying specific phytoplankton species.</p>
+                    <a href="https://pace.gsfc.nasa.gov" class="mission-link" target="_blank">Explore Mission →</a>
+                </div>
+                
+                <div class="mission-card">
+                    <h3>🌐 SWOT Mission</h3>
+                    <p><strong>Surface Water and Ocean Topography</strong></p>
+                    <p>Launched in December 2022, SWOT provides unprecedented high-resolution data on sea ice, water salinity, and surface water dynamics.</p>
+                    <a href="https://swot.jpl.nasa.gov" class="mission-link" target="_blank">Explore Mission →</a>
+                </div>
+                
+                <div class="mission-card">
+                    <h3>⚖ GRACE-FO Mission</h3>
+                    <p><strong>Gravity Recovery and Climate Experiment Follow-On</strong></p>
+                    <p>Launched in May 2018, GRACE-FO measures Earth's gravity field to track massive changes in water distribution from melting ice.</p>
+                    <a href="https://gracefo.jpl.nasa.gov" class="mission-link" target="_blank">Explore Mission →</a>
+                </div>
+                
+                <div class="mission-card">
+                    <h3>🛰 NISAR Mission</h3>
+                    <p><strong>NASA-ISRO Synthetic Aperture Radar</strong></p>
+                    <p>Upcoming joint mission to measure subtle changes in Earth's surface, including ocean currents, sea ice, and oil spills.</p>
+                    <a href="https://nisar.jpl.nasa.gov" class="mission-link" target="_blank">Explore Mission →</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="data" class="section">
+        <div class="container">
+            <h2 class="section-title">Key Oceanographic Indicators</h2>
+            
+            <div class="ocean-card">
+                <h3>📈 Sea Level Rise</h3>
+                <p>Global mean sea level has risen 101.2 millimeters (about 4 inches) since 1993, with the rate accelerating to 3.4 millimeters per year.</p>
+                
+                <div class="chart-container">
+                    <canvas id="seaLevelChart"></canvas>
+                </div>
+                
+                <div class="data-grid">
+                    <div class="data-card">
+                        <h4>Thermal Expansion</h4>
+                        <div class="data-value">50%</div>
+                        <p>Contribution to sea level rise</p>
+                    </div>
+                    <div class="data-card">
+                        <h4>Ice Melt</h4>
+                        <div class="data-value">50%</div>
+                        <p>Contribution to sea level rise</p>
+                    </div>
+                    <div class="data-card">
+                        <h4>Greenland Ice Loss</h4>
+                        <div class="data-value">279B tons/yr</div>
+                        <p>2002-2023 average</p>
+                    </div>
+                    <div class="data-card">
+                        <h4>Antarctic Ice Loss</h4>
+                        <div class="data-value">151B tons/yr</div>
+                        <p>2002-2023 average</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="ocean-card">
+                <h3>🌡 Ocean Temperature</h3>
+                <p>The ocean absorbs over 90% of excess heat from global warming, leading to marine heatwaves and ecosystem disruption.</p>
+                
+                <div class="chart-container">
+                    <canvas id="temperatureChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="ocean-card">
+                <h3>🌿 Phytoplankton Changes</h3>
+                <p>Phytoplankton form the base of the marine food web and are responsible for half of Earth's oxygen production.</p>
+                
+                <div class="chart-container">
+                    <canvas id="phytoplanktonChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="summary" class="section">
+        <div class="container">
+            <h2 class="section-title">Summary</h2>
+            
+            <div class="ocean-card">
+                <h3>🌍 Ocean Current Variability from Space</h3>
+                <p>Understanding the complex variations of ocean currents across different regions is now possible through a powerful suite of satellite missions and derived data products.</p>
+                
+                <div class="chart-container">
+                    <canvas id="summaryChart"></canvas>
+                </div>
+                
+                <p>Foundational data from long-running altimeter missions like the Jason series, available through services like Copernicus Marine, provide essential insights into large-scale, climate-driven current changes and the behavior of major systems like the Gulf Stream.</p>
+                
+                <p>For unprecedented detail, the revolutionary SWOT mission reveals fine-scale currents and eddies previously invisible to satellites. These datasets, combined with scatterometer wind data to analyze wind-driven surface flow, offer researchers a comprehensive, global view of current dynamics, essential for studying climate, ecosystems, and marine navigation.</p>
+                
+                <p>This data is freely accessible via portals like NASA's PO.DAAC and the Copernicus Marine Service, empowering advanced oceanographic research worldwide.</p>
+            </div>
+        </div>
+    </section>
+
+    <footer id="contact">
+        <div class="container">
+            <h2 class="section-title">Contact Us</h2>
+            <p>Have questions about ocean data or suggestions for our dashboard?</p>
+            <div class="contact-info">
+                <p>Email: <a href="mailto:diyadacharya13@gmail.com">diyadacharya13@gmail.com</a></p>
+            </div>
+            <p>&copy; 2023 Oceanic Data. All data sourced from NASA and ISRO.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Tab functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabs = document.querySelectorAll('.ocean-tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.getAttribute('data-tab');
+                    
+                    // Remove active class from all tabs and contents
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    
+                    // Add active class to current tab and content
+                    tab.classList.add('active');
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+            
+            // Initialize charts
+            initCharts();
+            initGlobe();
+            initParticles();
+            
+            // Smooth scrolling for navigation links
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    
+                    const targetId = this.getAttribute('href');
+                    if (targetId === '#') return;
+                    
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        window.scrollTo({
+                            top: targetElement.offsetTop - 80,
+                            behavior: 'smooth'
+                        });
+                        
+                        // Update active nav link
+                        document.querySelectorAll('.nav-links a').forEach(link => {
+                            link.classList.remove('active');
+                        });
+                        this.classList.add('active');
+                    }
+                });
+            });
+            
+            // Update active nav link on scroll
+            window.addEventListener('scroll', function() {
+                const sections = document.querySelectorAll('section');
+                const navLinks = document.querySelectorAll('.nav-links a');
+                
+                let currentSection = '';
+                
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop - 100;
+                    const sectionHeight = section.clientHeight;
+                    if (scrollY >= sectionTop && scrollY < sectionTop + sectionHeight) {
+                        currentSection = section.getAttribute('id');
+                    }
+                });
+                
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href') === `#${currentSection}`) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+        });
+        
+        function initParticles() {
+            const container = document.getElementById('particles');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true });
+            
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+            
+            // Create particles
+            const particleCount = 1000;
+            const particles = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+            
+            for (let i = 0; i < particleCount; i++) {
+                const i3 = i * 3;
+                
+                // Random positions in a sphere
+                const radius = 50;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos((Math.random() * 2) - 1);
+                
+                positions[i3] = radius * Math.sin(phi) * Math.cos(theta);
+                positions[i3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+                positions[i3 + 2] = radius * Math.cos(phi);
+                
+                // Ocean-themed colors
+                colors[i3] = Math.random() * 0.2 + 0.1; // R
+                colors[i3 + 1] = Math.random() * 0.3 + 0.4; // G
+                colors[i3 + 2] = Math.random() * 0.3 + 0.6; // B
+            }
+            
+            particles.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            particles.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            
+            const particleMaterial = new THREE.PointsMaterial({
+                size: 0.5,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.6
+            });
+            
+            const particleSystem = new THREE.Points(particles, particleMaterial);
+            scene.add(particleSystem);
+            
+            camera.position.z = 30;
+            
+            // Animation
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                particleSystem.rotation.x += 0.0005;
+                particleSystem.rotation.y += 0.001;
+                
+                renderer.render(scene, camera);
+            }
+            
+            animate();
+            
+            // Handle window resize
+            window.addEventListener('resize', function() {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+        
+        function initCharts() {
+            // Pacific Ocean Chart
+            const pacificCtx = document.getElementById('pacificChart').getContext('2d');
+            new Chart(pacificCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1990', '1995', '2000', '2005', '2010', '2015', '2020', '2023'],
+                    datasets: [{
+                        label: 'Sea Level Rise (mm)',
+                        data: [0, 15, 32, 50, 68, 85, 95, 101],
+                        borderColor: '#2ecc71',
+                        backgroundColor: 'rgba(46, 204, 113, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Temperature Anomaly (°C)',
+                        data: [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.1, 1.2],
+                        borderColor: '#ff6b6b',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Pacific Ocean Changes (1990-2023)',
+                            color: '#d4af37',
+                            font: {
+                                size: 16,
+                                family: 'Cinzel'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#e8f1f5',
+                                font: {
+                                    family: 'Lato'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Atlantic Ocean Chart
+            const atlanticCtx = document.getElementById('atlanticChart').getContext('2d');
+            new Chart(atlanticCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['North', 'Central', 'South'],
+                    datasets: [{
+                        label: 'Salinity Change (%)',
+                        data: [3, 5, 2],
+                        backgroundColor: [
+                            'rgba(74, 144, 226, 0.7)',
+                            'rgba(74, 144, 226, 0.7)',
+                            'rgba(74, 144, 226, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(74, 144, 226)',
+                            'rgb(74, 144, 226)',
+                            'rgb(74, 144, 226)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Atlantic Ocean Salinity Changes',
+                            color: '#d4af37',
+                            font: {
+                                size: 16,
+                                family: 'Cinzel'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#e8f1f5',
+                                font: {
+                                    family: 'Lato'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Indian Ocean Chart
+            const indianCtx = document.getElementById('indianChart').getContext('2d');
+            new Chart(indianCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1990', '1995', '2000', '2005', '2010', '2015', '2020', '2023'],
+                    datasets: [{
+                        label: 'Sea Surface Temperature (°C)',
+                        data: [27.5, 27.6, 27.8, 28.0, 28.2, 28.4, 28.6, 28.8],
+                        borderColor: '#ff6b6b',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Indian Ocean Warming (1990-2023)',
+                            color: '#d4af37',
+                            font: {
+                                size: 16,
+                                family: 'Cinzel'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#e8f1f5',
+                                font: {
+                                    family: 'Lato'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Southern Ocean Chart
+            const southernCtx = document.getElementById('southernChart').getContext('2d');
+            new Chart(southernCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1990', '1995', '2000', '2005', '2010', '2015', '2020', '2023'],
+                    datasets: [{
+                        label: 'Sea Ice Extent (million km²)',
+                        data: [4.5, 4.4, 4.3, 4.2, 4.1, 4.0, 3.9, 3.8],
+                        borderColor: '#4a90e2',
+                        backgroundColor: 'rgba(74, 144, 226, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Southern Ocean Sea Ice Decline (1990-2023)',
+                            color: '#d4af37',
+                            font: {
+                                size: 16,
+                                family: 'Cinzel'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#e8f1f5',
+                                font: {
+                                    family: 'Lato'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Arctic Ocean Chart
+            const arcticCtx = document.getElementById('arcticChart').getContext('2d');
+            new Chart(arcticCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1990', '1995', '2000', '2005', '2010', '2015', '2020', '2023'],
+                    datasets: [{
+                        label: 'Sea Ice Extent (million km²)',
+                        data: [7.0, 6.5, 6.0, 5.5, 5.0, 4.5, 4.0, 3.5],
+                        borderColor: '#4a90e2',
+                        backgroundColor: 'rgba(74, 144, 226, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Arctic Ocean Sea Ice Decline (1990-2023)',
+                            color: '#d4af37',
+                            font: {
+                                size: 16,
+                                family: 'Cinzel'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#e8f1f5',
+                                font: {
+                                    family: 'Lato'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Sea Level Chart
+            const seaLevelCtx = document.getElementById('seaLevelChart').getContext('2d');
+            new Chart(seaLevelCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1993', '1998', '2003', '2008', '2013', '2018', '2023'],
+                    datasets: [{
+                        label: 'Global Mean Sea Level (mm)',
+                        data: [0, 25, 45, 60, 75, 90, 101],
+                        borderColor: '#4a90e2',
+                        backgroundColor: 'rgba(74, 144, 226, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Global Mean Sea Level Rise (1993-2023)',
+                            color: '#d4af37',
+                            font: {
+                                size: 16,
+                                family: 'Cinzel'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#e8f1f5',
+                                font: {
+                                    family: 'Lato'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Temperature Chart
+            const temperatureCtx = document.getElementById('temperatureChart').getContext('2d');
+            new Chart(temperatureCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1950', '1960', '1970', '1980', '1990', '2000', '2010', '2020'],
+                    datasets: [{
+                        label: 'Ocean Heat Content (ZJ)',
+                        data: [0, 5, 15, 30, 60, 120, 200, 300],
+                        borderColor: '#ff6b6b',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Ocean Heat Content Increase (1950-2020)',
+                            color: '#d4af37',
+                            font: {
+                                size: 16,
+                                family: 'Cinzel'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#e8f1f5',
+                                font: {
+                                    family: 'Lato'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#e8f1f5'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Phytoplankton Chart
+            const phytoplanktonCtx = document.getElementById('phytoplanktonChart').getContext('2d');
+            new Chart(phytoplanktonCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Tropical Oceans', 'Temperate Oceans', 'Polar Oceans'],
+                    datasets: [{
+                        data: [30, 45, 25],
+                        backgroundColor: [
+                            'rgba(255, 107, 107, 0.7)',
+                            'rgba(46, 204, 113, 0.7)',
+                            'rgba(74, 144, 226, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(255, 107, 107)',
+                            'rgb(46, 204, 113)',
+                            'rgb(74, 144, 226)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Phytoplankton Distribution by Region',
+                            color: '#d4af37',
+                            font: {
+                                size: 16,
+                                family: 'Cinzel'
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                color: '#e8f1f5',
+                                font: {
+                                    family: 'Lato'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Summary Chart
+            const summaryCtx = document.getElementById('summaryChart').getContext('2d');
+            new Chart(summaryCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['Sea Level', 'Temperature', 'Acidification', 'Oxygen', 'Ice Loss', 'Pollution'],
+                    datasets: [{
+                        label: 'Ocean Health Indicators',
+                        data: [80, 75, 70, 65, 60, 55],
+                        backgroundColor: 'rgba(74, 144, 226, 0.2)',
+                        borderColor: 'rgb(74, 144, 226)',
+                        pointBackgroundColor: 'rgb(74, 144, 226)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(74, 144, 226)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            },
+                            grid: {
+                                color: 'rgba(232, 241, 245, 0.1)'
+                            },
+                            pointLabels: {
+                                color: '#e8f1f5',
+                                font: {
+                                    family: 'Lato'
+                                }
+                            },
+                            ticks: {
+                                color: '#e8f1f5',
+                                backdropColor: 'transparent',
+                                font: {
+                                    family: 'Lato'
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#e8f1f5',
+                                font: {
+                                    family: 'Lato'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function initGlobe() {
+            const container = document.getElementById('globe');
+            
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+            
+            // Create realistic Earth with textures
+            const textureLoader = new THREE.TextureLoader();
+            
+            // Earth texture (using a placeholder - in production, use high-res NASA textures)
+            const earthTexture = textureLoader.load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg');
+            const earthBump = textureLoader.load('https://threejs.org/examples/textures/planets/earth_normal_2048.jpg');
+            const earthSpec = textureLoader.load('https://threejs.org/examples/textures/planets/earth_specular_2048.jpg');
+            
+            const geometry = new THREE.SphereGeometry(5, 64, 64);
+            const material = new THREE.MeshPhongMaterial({ 
+                map: earthTexture,
+                bumpMap: earthBump,
+                bumpScale: 0.05,
+                specularMap: earthSpec,
+                specular: new THREE.Color(0x333333),
+                shininess: 5
+            });
+            const earth = new THREE.Mesh(geometry, material);
+            scene.add(earth);
+            
+            // Add clouds
+            const cloudTexture = textureLoader.load('https://threejs.org/examples/textures/planets/earth_clouds_1024.png');
+            const cloudGeometry = new THREE.SphereGeometry(5.05, 64, 64);
+            const cloudMaterial = new THREE.MeshPhongMaterial({
+                map: cloudTexture,
+                transparent: true,
+                opacity: 0.4
+            });
+            const clouds = new THREE.Mesh(cloudGeometry, cloudMaterial);
+            scene.add(clouds);
+            
+            // Add ocean surface with realistic water effect
+            const oceanGeometry = new THREE.SphereGeometry(5.02, 64, 64);
+            const oceanMaterial = new THREE.MeshPhongMaterial({
+                color: 0x0a1a2d,
+                transparent: true,
+                opacity: 0.8,
+                specular: 0x555555,
+                shininess: 100
+            });
+            const ocean = new THREE.Mesh(oceanGeometry, oceanMaterial);
+            scene.add(ocean);
+            
+            // Add stars background
+            const starGeometry = new THREE.BufferGeometry();
+            const starMaterial = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.1,
+                transparent: true
+            });
+            
+            const starVertices = [];
+            for (let i = 0; i < 10000; i++) {
+                const x = (Math.random() - 0.5) * 2000;
+                const y = (Math.random() - 0.5) * 2000;
+                const z = (Math.random() - 0.5) * 2000;
+                starVertices.push(x, y, z);
+            }
+            
+            starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+            const stars = new THREE.Points(starGeometry, starMaterial);
+            scene.add(stars);
+            
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0x333333);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(5, 3, 5);
+            scene.add(directionalLight);
+            
+            // Add realistic ocean current visualization
+            const currentGeometry = new THREE.BufferGeometry();
+            const currentMaterial = new THREE.LineBasicMaterial({
+                color: 0x4a90e2,
+                transparent: true,
+                opacity: 0.7
+            });
+            
+            const currentVertices = [];
+            for (let i = 0; i < 100; i++) {
+                const radius = 5.1;
+                const lat = (Math.random() - 0.5) * Math.PI;
+                const lon = Math.random() * Math.PI * 2;
+                
+                // Create a curved path for ocean currents
+                for (let j = 0; j < 10; j++) {
+                    const t = j / 10;
+                    const currentLat = lat + Math.sin(t * Math.PI * 4) * 0.1;
+                    const currentLon = lon + t * 0.5;
+                    
+                    const x = radius * Math.cos(currentLat) * Math.cos(currentLon);
+                    const y = radius * Math.cos(currentLat) * Math.sin(currentLon);
+                    const z = radius * Math.sin(currentLat);
+                    
+                    currentVertices.push(x, y, z);
+                }
+            }
+            
+            currentGeometry.setAttribute('position', new THREE.Float32BufferAttribute(currentVertices, 3));
+            const currents = new THREE.LineSegments(currentGeometry, currentMaterial);
+            scene.add(currents);
+            
+            // Add data points for marine life
+            const floraGeometry = new THREE.SphereGeometry(0.03, 8, 8);
+            const faunaGeometry = new THREE.SphereGeometry(0.03, 8, 8);
+            
+            // Flora (green)
+            for (let i = 0; i < 200; i++) {
+                const material = new THREE.MeshBasicMaterial({ 
+                    color: i % 2 === 0 ? 0x2ecc71 : 0x58d68d
+                });
+                const point = new THREE.Mesh(floraGeometry, material);
+                
+                // Random positions on ocean surface
+                const radius = 5.1;
+                const lat = (Math.random() - 0.5) * Math.PI;
+                const lon = Math.random() * Math.PI * 2;
+                
+                point.position.x = radius * Math.cos(lat) * Math.cos(lon);
+                point.position.y = radius * Math.cos(lat) * Math.sin(lon);
+                point.position.z = radius * Math.sin(lat);
+                
+                scene.add(point);
+            }
+            
+            // Fauna (red)
+            for (let i = 0; i < 150; i++) {
+                const material = new THREE.MeshBasicMaterial({ 
+                    color: i % 2 === 0 ? 0xff6b6b : 0xff9f9f
+                });
+                const point = new THREE.Mesh(faunaGeometry, material);
+                
+                // Random positions on ocean surface
+                const radius = 5.1;
+                const lat = (Math.random() - 0.5) * Math.PI;
+                const lon = Math.random() * Math.PI * 2;
+                
+                point.position.x = radius * Math.cos(lat) * Math.cos(lon);
+                point.position.y = radius * Math.cos(lat) * Math.sin(lon);
+                point.position.z = radius * Math.sin(lat);
+                
+                scene.add(point);
+            }
+            
+            camera.position.z = 12;
+            
+            // Add realistic controls
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.rotateSpeed = 0.5;
+            controls.minDistance = 8;
+            controls.maxDistance = 20;
+            
+            // Animation
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                earth.rotation.y += 0.001;
+                clouds.rotation.y += 0.0015;
+                ocean.rotation.y += 0.0012;
+                currents.rotation.y += 0.0008;
+                
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            
+            animate();
+            
+            // Handle window resize
+            window.addEventListener('resize', function() {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+        }
+    </script>
+</body>
+</html>
